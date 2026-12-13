@@ -1,7 +1,9 @@
 import { delay, http, HttpResponse } from 'msw';
 
 let fault = 'none';
-export const setFault = (value) => { fault = value; };
+export const setFault = (value) => {
+  fault = value;
+};
 
 const read = () => JSON.parse(localStorage.getItem('mock-server') ?? '{}');
 const store = (db) => localStorage.setItem('mock-server', JSON.stringify(db));

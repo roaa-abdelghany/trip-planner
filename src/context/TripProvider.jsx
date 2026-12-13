@@ -1,4 +1,14 @@
-import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useReducer, useRef, useState } from 'react';
+import {
+  createContext,
+  lazy,
+  Suspense,
+  useCallback,
+  useContext,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
 import Toast from '../components/Toast';
 import { sendChange } from '../services/api';
 import { setFault } from '../mocks/handlers';
@@ -49,15 +59,19 @@ export default function TripProvider({ children }) {
   useEffect(() => {
     if (!ready || !op || conflict || busy.current || !navigator.onLine) return;
     busy.current = true;
-    sendChange(op).then(({ status, body }) => {
-      busy.current = false;
-      if (status === 200) dispatch({ type: 'SYNCED', opId: op.opId });
-      else if (status === 409) setConflict({ op, conflicts: body.conflicts });
-      else {
-        dispatch({ type: 'ROLLBACK', opId: op.opId });
-        setMessage('Saving failed, so your change was undone.');
-      }
-    }).catch(() => { busy.current = false; });
+    sendChange(op)
+      .then(({ status, body }) => {
+        busy.current = false;
+        if (status === 200) dispatch({ type: 'SYNCED', opId: op.opId });
+        else if (status === 409) setConflict({ op, conflicts: body.conflicts });
+        else {
+          dispatch({ type: 'ROLLBACK', opId: op.opId });
+          setMessage('Saving failed, so your change was undone.');
+        }
+      })
+      .catch(() => {
+        busy.current = false;
+      });
   }, [ready, op, conflict, tick]);
 
   const resolve = (type) => {
@@ -80,9 +94,13 @@ export default function TripProvider({ children }) {
       <Toast message={message} onDone={clearMessage} />
       {conflict && !conflict.hidden && (
         <Suspense fallback={<p role="status">Loading conflict details…</p>}>
-          <ConflictModal changes={conflict.op.changes} conflicts={conflict.conflicts}
-            onKeep={() => resolve('KEEP_MINE')} onServer={() => resolve('USE_SERVER')}
-            onClose={() => setConflict({ ...conflict, hidden: true })} />
+          <ConflictModal
+            changes={conflict.op.changes}
+            conflicts={conflict.conflicts}
+            onKeep={() => resolve('KEEP_MINE')}
+            onServer={() => resolve('USE_SERVER')}
+            onClose={() => setConflict({ ...conflict, hidden: true })}
+          />
         </Suspense>
       )}
     </TripContext.Provider>

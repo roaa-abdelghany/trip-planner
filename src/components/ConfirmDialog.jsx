@@ -9,7 +9,14 @@ export function Modal({ label, onClose, children }) {
     return () => el.close();
   }, []);
   return (
-    <dialog ref={ref} aria-label={label} onCancel={(e) => { e.preventDefault(); onClose(); }}>
+    <dialog
+      ref={ref}
+      aria-label={label}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+    >
       {children}
     </dialog>
   );
@@ -20,8 +27,18 @@ export default function ConfirmDialog({ message, onConfirm, onClose }) {
     <Modal label="Please confirm" onClose={onClose}>
       <p className="mb-4">{message}</p>
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={onClose}>Cancel</button>
-        <button type="button" onClick={() => { onConfirm(); onClose(); }}>Confirm</button>
+        <button type="button" onClick={onClose}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            onConfirm();
+            onClose();
+          }}
+        >
+          Confirm
+        </button>
       </div>
     </Modal>
   );

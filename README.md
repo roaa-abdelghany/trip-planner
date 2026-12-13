@@ -1,16 +1,27 @@
-# React + Vite
+# Smart Trip & Itinerary Planner
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Setup
+    npm install
+    npm run dev
+Other scripts: `npm run lint`, `npm run build`, `npm run preview`.
 
-Currently, two official plugins are available:
+## Seeding 500+ activities
+Click **Add 500 sample activities** in the toolbar. It adds 520 activities across the open days.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Architecture and trade-offs
+**Components.** `App` owns view preferences and URL filters. `TripProvider` owns trip data and syncing. `ItineraryBoard` owns dialogs and card actions, and renders one `DayColumn` per open day, each rendering `ActivityCard`s.
 
-## React Compiler
+**State.** A reducer used through Context holds the current trip, undo and redo stacks (50 steps of past states) and an outbox of unsent changes. Snapshots share unchanged objects, so history stays cheap. Totals are derived with `useMemo` rather than stored, so they cannot drift from the cards. Context is simple, but every consumer re-renders on a change; memoized columns and cards limit the cost.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+**URL.** Search text and tag are read from `URLSearchParams` on first render and written back with `replaceState`. This keeps links shareable without filling browser history, and filtering never changes stored data.
 
-## Expanding the ESLint configuration
+**Optimistic updates.** The screen changes immediately. The reducer compares the old and new snapshots and queues the changed records as one transaction, which is saved with the trip. Requests are sent one at a time. On HTTP 500, the failed transaction and any later ones touching the same records are reverted, and undo history is cleared so rejected data cannot return.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+**Conflicts.** The mock server compares the stored version with the version the change started from. A mismatch returns 409 and the user chooses a version. Changes with matching versions are accepted as they arrive.
+
+**Performance.** `ActivityDetailModal` and `ConflictModal` are lazy-loaded. Columns with more than 30 visible cards render only 10, using fixed-height rows. This is small and dependency-free, but long card text must scroll inside the card.
+
+**Limits.** The server is simulated in the browser, so there is no real multi-user collaboration. The budget and preferences are not synced. Trip data loads from localStorage, but the app's files are not cached for reloading without a network.
+
+## Debugging challenge
+TODO: describe one real bug you hit and how you fixed it.
