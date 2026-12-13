@@ -51,7 +51,7 @@ function DayColumn({ day, all, visible, days, currency, onRename, onArchive, onA
         </button>
       </div>
       <div
-        className={virtual ? 'h-[600px] overflow-y-auto' : ''}
+        className={virtual ? 'h-150 overflow-y-auto' : ''}
         onScroll={(e) => setScroll(e.currentTarget.scrollTop)}
       >
         <ul className="grid gap-2" style={space}>
