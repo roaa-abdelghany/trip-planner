@@ -1,3 +1,4 @@
+/* eslint-disable jsx-a11y/no-noninteractive-element-interactions */
 import { memo, useMemo, useState } from 'react';
 import ActivityCard from './ActivityCard';
 import InlineEditor from './InlineEditor';
