@@ -2,7 +2,7 @@ const meta = (old) => ({ version: (old?.version ?? 0) + 1, lastModifiedAt: Date.
 export const newDay = (title) => ({ id: crypto.randomUUID(), title, archived: false, activityIds: [], ...meta() });
 
 export const initialState = {
-  past: [], future: [],
+  past: [], future: [], outbox: [],
   present: { budget: 10000, days: [newDay('Unscheduled Ideas'), newDay('Day 1: Arrival')], activities: {} },
 };
 
@@ -43,7 +43,7 @@ function change(s, a) {
   }
 }
 
-export function tripReducer(state, action) {
+function history(state, action) {
   const { past, present, future } = state;
   if (action.type === 'HYDRATE') return { past: [], present: action.data, future: [] };
   if (action.type === 'UNDO')
@@ -52,4 +52,71 @@ export function tripReducer(state, action) {
     return future.length ? { past: [...past, present], present: future[0], future: future.slice(1) } : state;
   const next = change(present, action);
   return next === present ? state : { past: [...past.slice(-49), present], present: next, future: [] };
+}
+
+// records that differ between two snapshots; one user action = one transaction
+function diff(a, b) {
+  return ['days', 'activities'].flatMap((kind) => {
+    const map = (s) => new Map(Object.values(s[kind]).map((x) => [x.id, x]));
+    const before = map(a);
+    const after = map(b);
+    return [...new Set([...before.keys(), ...after.keys()])]
+      .filter((id) => before.get(id) !== after.get(id))
+      .map((id) => ({ kind, id, before: before.get(id) ?? null, after: after.get(id) ?? null }));
+  });
+}
+
+function write(present, records) {
+  let days = [...present.days];
+  const activities = { ...present.activities };
+  records.forEach(({ kind, id, value }) => {
+    if (kind === 'activities') {
+      if (value) activities[id] = value;
+      else delete activities[id];
+    } else if (!value) days = days.filter((d) => d.id !== id);
+    else if (days.some((d) => d.id === id)) days = days.map((d) => (d.id === id ? value : d));
+    else days.push(value);
+  });
+  return { ...present, days, activities };
+}
+
+// removes a failed operation and later ones touching the same records
+function rollback(state, opId) {
+  const ids = new Set();
+  const dropped = state.outbox.filter((op, i) => {
+    const hit = op.opId === opId || (i > 0 && op.changes.some((c) => ids.has(c.id)));
+    if (hit) op.changes.forEach((c) => ids.add(c.id));
+    return hit;
+  });
+  const records = [...dropped].reverse().flatMap((op) => op.changes.map((c) => ({ ...c, value: c.before })));
+  return { past: [], future: [], present: write(state.present, records), outbox: state.outbox.filter((op) => !dropped.includes(op)) };
+}
+
+export function tripReducer(state, action) {
+  switch (action.type) {
+    case 'HYDRATE': {
+      const { outbox = [], ...present } = action.data;
+      return { past: [], future: [], present, outbox };
+    }
+    case 'SYNCED': return { ...state, outbox: state.outbox.filter((op) => op.opId !== action.opId) };
+    case 'ROLLBACK': return rollback(state, action.opId);
+    case 'KEEP_MINE': {
+      const versions = new Map(action.conflicts.map((c) => [c.id, c.server.version]));
+      return { ...state, outbox: state.outbox.map((op) => (op.opId !== action.opId ? op : {
+        ...op,
+        changes: op.changes.map((c) => (versions.has(c.id) ? { ...c, before: { ...c.before, version: versions.get(c.id) } } : c)),
+      })) };
+    }
+    case 'USE_SERVER': {
+      const next = rollback(state, action.opId);
+      return { ...next, present: write(next.present, action.conflicts.map((c) => ({ ...c, value: c.server }))) };
+    }
+    default: {
+      const next = history(state, action);
+      if (next === state) return state;
+      const changes = diff(state.present, next.present);
+      const outbox = changes.length ? [...state.outbox, { opId: crypto.randomUUID(), changes }] : state.outbox;
+      return { ...next, outbox };
+    }
+  }
 }
