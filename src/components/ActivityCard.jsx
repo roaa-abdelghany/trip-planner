@@ -1,4 +1,3 @@
-/* eslint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-static-element-interactions */
 import { memo } from 'react';
 import { money, time } from '../utils/helpers';
 
@@ -13,7 +12,7 @@ function ActivityCard({ activity, dayId, days, currency, onEdit, onMove, onDelet
         e.stopPropagation();
         onMove(e.dataTransfer.getData('text/plain'), dayId, id);
       }}
-      className={`${fixed ? 'h-36 overflow-y-auto' : ''} rounded-lg border-l-4 border-teal-700 bg-white p-3 dark:bg-slate-800`}
+      className={`${fixed ? 'h-44 overflow-y-auto' : ''} rounded-lg border-l-4 border-teal-700 bg-white p-3 dark:bg-slate-800`}
     >
       <h3 className="font-semibold">{title}</h3>
       <p className="text-sm">

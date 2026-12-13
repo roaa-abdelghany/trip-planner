@@ -24,4 +24,4 @@ Click **Add 500 sample activities** in the toolbar. It adds 520 activities acros
 **Limits.** The server is simulated in the browser, so there is no real multi-user collaboration. The budget and preferences are not synced. Trip data loads from localStorage, but the app's files are not cached for reloading without a network.
 
 ## Debugging challenge
-TODO: describe one real bug you hit and how you fixed it.
+On a narrow screen, the day menu on virtualized cards was cut off. Virtualization needs a fixed row height, and the cards were too short for their content once the buttons wrapped. Increasing the card height alone would have broken the scroll calculation, because the spacers above and below the visible cards are computed from the row height. I changed the card class from h-36 to h-44 and the ROW constant from 152 to 184 together, then scrolled through a long column to check that the positions stayed correct.

@@ -1,10 +1,9 @@
-/* eslint-disable jsx-a11y/no-noninteractive-element-interactions */
 import { memo, useMemo, useState } from 'react';
 import ActivityCard from './ActivityCard';
 import InlineEditor from './InlineEditor';
 import { money, time, totals } from '../utils/helpers';
 
-const ROW = 152; // card height (144px) + gap
+const ROW = 184; 
 const SHOWN = 10;
 
 function DayColumn({ day, all, visible, days, currency, onRename, onArchive, onAdd, ...card }) {
